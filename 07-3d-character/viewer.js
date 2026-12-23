@@ -153,7 +153,7 @@ $('#c').addEventListener('keydown', e => {
 });
 
 // ---- load
-const BYTES = 4481376;
+const BYTES = 4495808;
 new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('character.glb', g => {
   const add = [];
   g.scene.traverse(o => {
