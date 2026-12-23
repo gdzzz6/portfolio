@@ -112,11 +112,10 @@ def line(pts,wd,col=(8,8,10),tap=.6):
 # lips: fuller, with a clear cupid's bow
 # nose from the photo: round tip, dark nostrils, soft wings
 # bridge: shadow side on the right, a lighter broken line on the left, so the nose reads from the front
-line([(.205,.115),(.150,.045),(.118,-.08),(.112,-.24),(.122,-.40),(.150,-.52)],.0062,tap=.55)
-line([(-.200,.110),(-.150,.040),(-.122,-.06),(-.116,-.15)],.0040)
+line([(.116,-.135),(.112,-.24),(.122,-.40),(.150,-.52)],.0060,tap=.75)
 line([(-.120,-.40),(-.132,-.48),(-.150,-.54)],.0034)
-for i in range(34):
-    s=i/33; z=.055-.60*s; x=float(np.interp(z,[-.52,-.40,-.24,-.08,.045],[.150,.122,.112,.118,.150])); L_=.055+.055*math.sin(math.pi*s)
+for i in range(23):
+    s=i/22; z=-.150-.39*s; x=float(np.interp(z,[-.52,-.40,-.24,-.08,.045],[.150,.122,.112,.118,.150])); L_=.022+.080*math.sin(math.pi*s)**.8
     stroke((x,z),(x+L_*.5,z-.022),(x+L_,z-.055),.0034,tap=.8)
 # ball of the tip
 line([(.122,-.585),(.138,-.630),(.128,-.680)],.0032)
