@@ -1,7 +1,7 @@
 s=open('site/viewer.js').read()
 def r(a,b):
     global s; assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
-r("#elif KIND == 1\n","#elif KIND == 4\n  float ndv = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n  float qh = vObj.x * .5 + vObj.y + vObj.z * .7, wh = fwidth(qh * 260.0), lh = abs(fract(qh * 260.0) - .5) * 2.0;\n  float dh = smoothstep(.98, .50, tone) * .55 + smoothstep(.62, .30, ndv) * .35;\n  float hh = (1.0 - smoothstep(dh - wh, dh + wh, lh)) * step(.04, dh); hh = mix(hh, dh * .8, smoothstep(.6, 1.4, wh));\n  float lw = fwidth(ndv); hh = max(hh, 1.0 - smoothstep(.20, .20 + max(lw, .06), ndv));\n  inkc = mix(vec3(.955), vec3(.012), clamp(hh, 0., 1.) * .95);\n#elif KIND == 1\n")
+r("#elif KIND == 1\n","#elif KIND == 4\n  float ndv = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n  float qh = vObj.x * .5 + vObj.y + vObj.z * .7, wh = fwidth(qh * 260.0), lh = abs(fract(qh * 260.0) - .5) * 2.0;\n  float dh = smoothstep(.98, .50, tone) * .55 + smoothstep(.62, .30, ndv) * .35;\n  float hh = (1.0 - smoothstep(dh - wh, dh + wh, lh)) * step(.04, dh); hh = mix(hh, dh * .8, smoothstep(.6, 1.4, wh));\n  float lw = fwidth(ndv); hh = max(hh, 1.0 - smoothstep(.20, .20 + max(lw, .06), ndv));\n  inkc = mix(min(diffuseColor.rgb, vec3(.965)), vec3(.012), clamp(hh, 0., 1.) * .95);\n#elif KIND == 1\n")
 i=s.index("// ---- camera"); s=s[:i]
 r("m.name === 'coat' ?","m.name === 'coat' || m.name === 'teeth' ?")
 r("teeth","teeth") if 0 else None

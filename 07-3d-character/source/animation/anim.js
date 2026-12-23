@@ -35,35 +35,42 @@ function arm(s, p, chestD) {
   const u = E.clone().sub(S).normalize(), f = W.clone().sub(E).normalize(), n = u.clone().cross(f).normalize();
   const fwd = V3(0, 0, 1), u0 = E0.clone().sub(S0).normalize(), f0 = W0.clone().sub(E0).normalize();
   setD('armU_' + s, map(u0, u0.clone().cross(fwd), u, n));
-  const df = map(f0, f0.clone().cross(fwd), f, n), dh = map(arr(r.F), arr(r.N), m(p.f), m(p.n));
+  const df = map(f0, f0.clone().cross(fwd), f, n);
+  let hf = m(p.f).normalize(); const bend = hf.angleTo(f), lim = .72; if (bend > lim) hf = f.clone().applyQuaternion(ax(f.clone().cross(hf).normalize(), lim));   // wrists never bend past ~40 degrees
+  const dh = map(arr(r.F), arr(r.N), hf, m(p.n));
   // forearm takes part of the hand's twist
   const rel = dh.clone().multiply(df.clone().invert()), pr = V3(rel.x, rel.y, rel.z).dot(f); const tw = new THREE.Quaternion(f.x * pr, f.y * pr, f.z * pr, rel.w).normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w);
   setD('armF_' + s, Q().slerp(tw, .6).multiply(df)); setD('hand_b_' + s, dh);
-  const F = arr(r.F), N = arr(r.N);
-  for (let k = 1; k <= 5; k++) {
-    const js = r.fingers[k].map(arr), c = p.c[k - 1]; let acc = dh.clone();
-    for (let j = 1; j <= 3; j++) {
-      const dir = js[j].clone().sub(js[j - 1]).normalize(); let axis, ang;
-      if (k === 1) { const to = js[0].clone().lerp(js[3], .3); const tgt = arr(r.fingers[3][0]).add(N.clone().multiplyScalar(.45)).sub(to).normalize(); axis = dir.clone().cross(tgt).normalize(); ang = c * [.55, .75, .8][j - 1]; }
-      else { axis = F.clone().cross(N).normalize(); ang = c * [1.45, 1.65, 1.05][j - 1] - .12 * (1 - c) * (j === 1); if (j === 1) acc = acc.clone().multiply(ax(N, (p.s || 0) * (k - 3.4) * (N.clone().cross(F).dot(arr(r.fingers[5][0]).sub(arr(r.fingers[2][0]))) > 0 ? 1 : -1) * .10)); }
-      acc = acc.clone().multiply(ax(axis, ang)); setD(`f${k}${j}_${s}`, acc);
-    }
+  // fingers: every finger bends in its own plane; closing the hand also brings the fingers together
+  const F = arr(r.F), N = arr(r.N), A = arr(r.A), sp = p.s || 0;
+  const H = (f, a, n) => F.clone().multiplyScalar(f).addScaledVector(A, a).addScaledVector(N, n).normalize();
+  for (let k = 2; k <= 5; k++) {
+    const js = r.fingers[k].map(arr), c = p.c[k - 1], q = k - 2, dir = js[2].clone().sub(js[0]); dir.addScaledVector(N, -dir.dot(N)).normalize();
+    const now = Math.atan2(dir.dot(A), dir.dot(F)), want = ([.045, 0, -.045, -.10][q] + sp * [.13, .01, -.11, -.24][q]) * (1 - c) + [-.03, 0, .05, .10][q] * c;
+    const sgn = Math.sign(A.dot(N.clone().cross(F))) || 1, base = dh.clone().multiply(ax(N, (want - now) * sgn)), axis = dir.clone().cross(N).normalize();
+    let sum = 0; for (let jn = 1; jn <= 3; jn++) { sum += c * [1.42, 1.72, 1.05][jn - 1]; setD(`f${k}${jn}_${s}`, base.clone().multiply(ax(axis, sum))); }
+  }
+  // thumb: each segment is aimed directly, from open through relaxed to closed over the fingers
+  const js = r.fingers[1].map(arr), c = p.c[0], open = [H(.62, .72, .22), H(.80, .56, .18), H(.86, .48, .14)], relx = [H(.72, .50, .46), H(.90, .22, .36), H(.96, .06, .26)], fist = [H(.66, .20, .72), H(.62, -.42, .66), H(.22, -.95, .18)];
+  for (let jn = 1; jn <= 3; jn++) {
+    const d0 = js[jn].clone().sub(js[jn - 1]).normalize(), o = open[jn - 1].clone().lerp(relx[jn - 1], Math.max(0, 1 - sp)).normalize(), t = o.lerp(fist[jn - 1], Math.max(0, (c - .25) / .75)).normalize();
+    setD(`f1${jn}_${s}`, dh.clone().multiply(Q().setFromUnitVectors(d0, t)));
   }
 }
 // ---- gesture library, for the left arm (x > 0); the right one is mirrored
 const G = {
-  rest:  { w: [1.75, -8.7, 1.0], f: [-.85, .10, .45], n: [-.25, -.75, -.6], c: [.35, .28, .34, .40, .46] },
-  low:   { w: [2.3, -8.3, 1.3], f: [-.45, .15, .85], n: [-.65, -.1, -.4], c: [.3, .22, .28, .34, .4] },
-  tell:  { w: [2.35, -6.7, 1.9], f: [-.05, .45, .9], n: [-.55, .75, -.3], c: [.12, .10, .18, .26, .34], s: .6 },
-  tell2: { w: [1.6, -6.0, 2.1], f: [-.35, .55, .75], n: [-.45, .55, -.75], c: [.15, .08, .16, .24, .3], s: .6 },
-  open:  { w: [3.05, -5.6, 1.9], f: [.28, .85, .5], n: [-.35, .35, .85], c: [.05, .02, .06, .10, .14], s: 1.2 },
-  up:    { w: [3.15, -4.0, 1.5], f: [.22, 1, .12], n: [-.25, -.05, 1], c: [.04, .0, .04, .08, .12], s: 1.4 },
-  fist:  { w: [1.75, -5.0, 2.1], f: [-.15, .95, .3], n: [-.75, .1, -.6], c: [.95, .97, 1, 1, 1] },
-  fist2: { w: [1.9, -6.5, 2.5], f: [-.25, .55, .8], n: [-.8, .1, -.45], c: [.95, .97, 1, 1, 1] },
-  chop:  { w: [1.5, -5.6, 2.3], f: [-.1, .6, .8], n: [-1, 0, 0], c: [.12, .03, .05, .08, .12] },
-  point: { w: [2.3, -4.6, 1.8], f: [-.08, 1, .12], n: [-.35, -.05, .95], c: [.85, .0, .95, 1, 1] },
-  heart: { w: [2.05, -5.55, .62], f: [-.96, .30, -.12], n: [-.12, -.05, -1], c: [.12, .10, .12, .15, .2], pole: [1, -.8, .1], s: .5 },
-  stop:  { w: [2.35, -5.0, 2.0], f: [.05, 1, .15], n: [0, -.1, 1], c: [.05, .0, .02, .04, .08], s: 1 },
+  rest:  { w: [1.95, -8.6, 1.0], f: [-.90, -.12, .35], n: [-.20, -.25, -.95], c: [.35, .22, .27, .33, .40] },
+  low:   { w: [2.3, -8.1, 1.5], f: [-.55, .10, .80], n: [-.70, .35, -.45], c: [.25, .16, .22, .28, .35], s: .2 },
+  tell:  { w: [2.45, -6.7, 1.9], f: [-.10, .62, .70], n: [-.72, .30, .45], c: [.12, .10, .17, .23, .30], s: .35 },
+  tell2: { w: [2.0, -6.2, 2.0], f: [-.30, .72, .55], n: [-.62, .15, .62], c: [.12, .06, .13, .20, .27], s: .35 },
+  open:  { w: [3.05, -5.7, 1.8], f: [.35, .80, .42], n: [-.30, .25, .90], c: [.06, .05, .09, .13, .18], s: .65 },
+  up:    { w: [3.05, -4.2, 1.5], f: [.18, .98, .15], n: [-.22, -.05, 1], c: [.05, .03, .06, .09, .13], s: .75 },
+  fist:  { w: [1.95, -5.3, 2.0], f: [-.12, .96, .22], n: [-.80, .02, -.55], c: [1, 1, 1, 1, 1] },
+  fist2: { w: [2.1, -6.5, 2.3], f: [-.25, .75, .60], n: [-.85, .1, -.40], c: [1, 1, 1, 1, 1] },
+  chop:  { w: [1.75, -5.9, 2.1], f: [-.10, .72, .68], n: [-.98, .0, .15], c: [.10, .04, .05, .07, .10] },
+  point: { w: [2.35, -5.0, 1.8], f: [-.02, .99, .12], n: [-.45, -.05, .88], c: [.92, .02, .97, 1, 1] },
+  heart: { w: [2.15, -5.75, .70], f: [-.95, .30, -.05], n: [-.05, -.10, -1], c: [.12, .08, .10, .12, .16], pole: [1, -.9, .1], s: .1 },
+  stop:  { w: [2.4, -5.1, 2.0], f: [.04, .99, .12], n: [-.10, -.1, 1], c: [.05, .02, .02, .03, .05], s: .35 },
 };
 // time, left pose, right pose, seconds of travel before the time
 const K = [[0, 'rest', 'rest', .1], [.95, 'rest', 'low', .5], [1.9, 'low', 'low', .4], [2.5, 'tell', 'tell2', .5], [3.5, 'tell2', 'tell', .55], [4.4, 'low', 'low', .5],
@@ -135,9 +142,10 @@ function frame(t, over, cust) {
   if (f.blink > .1) { f.squint *= 1 - f.blink; f.wide *= 1 - f.blink; }
   setM(cust ? cust : f); camera(t, over || cust ? { joy: 0, anger: 0, serious: 0 } : e);
   if (cust) { cam.position.set(0, -.6 * U, 1.2); cam.lookAt(0, -.6 * U, 0); }
-  if (window.__dbg) { cam.position.set(...window.__dbg.map(v => v * U)); cam.lookAt(0, -5 * U, 0); }
+  if (window.__dbg) { cam.position.set(...window.__dbg.map(v => v * U)); const T = window.__at || [0, -5, 0]; cam.lookAt(T[0] * U, T[1] * U, T[2] * U); }
   renderer.render(scene, cam);
 }
 window.__frame = i => frame(i / 24); window.__test = pose0; window.__N = Math.round(sp.dur * 24); document.body.dataset.ready = 1; frame(0);
 
+window.__hand = (c, s) => { G.t = { w: [2.3, -4.6, 2.2], f: [0, 1, 0], n: [0, 0, 1], c, s }; };
 window.__pick = () => { const r = new THREE.Raycaster(), out = []; for (const y of [-.95, -1.02, -1.08, -1.14, -1.2]) { r.set(V3(0, y * U, 1.2), V3(0, 0, -1)); const h = r.intersectObjects(scene.children, true).filter(x => x.object.material !== outline)[0]; out.push(h && [y, h.object.name, h.object.material.name, h.uv && h.uv.toArray().map(v => +v.toFixed(3)), +(h.point.z / U).toFixed(2)]); } return out; };

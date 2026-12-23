@@ -65,7 +65,7 @@ vec3 inkc;
   float dh = smoothstep(.98, .50, tone) * .55 + smoothstep(.62, .30, ndv) * .35;
   float hh = (1.0 - smoothstep(dh - wh, dh + wh, lh)) * step(.04, dh); hh = mix(hh, dh * .8, smoothstep(.6, 1.4, wh));
   float lw = fwidth(ndv); hh = max(hh, 1.0 - smoothstep(.20, .20 + max(lw, .06), ndv));
-  inkc = mix(vec3(.955), vec3(.012), clamp(hh, 0., 1.) * .95);
+  inkc = mix(min(diffuseColor.rgb, vec3(.965)), vec3(.012), clamp(hh, 0., 1.) * .95);
 #elif KIND == 1
   inkc = diffuseColor.rgb * mix(.62, 1.28, smoothstep(.25, .95, tone));
 #elif KIND == 2
