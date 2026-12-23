@@ -45,7 +45,8 @@ float tone = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, 
 vec3 inkc;
 #if KIND == 0
   vec2 fp = vec2(abs(vObj.x), vObj.y) / .115;            // face features are drawn already: keep hatching off lips and lids
-  float free = smoothstep(.8, 1.2, length((fp - vec2(0., -.97)) / vec2(.5, .15))) * smoothstep(.8, 1.2, length((fp - vec2(.5, .06)) / vec2(.36, .17)));
+  float free = smoothstep(.8, 1.2, length((fp - vec2(0., -.97)) / vec2(.5, .15))) * smoothstep(.8, 1.2, length((fp - vec2(.45, .0)) / vec2(.5, .42)));
+  free *= smoothstep(.8, 1.2, length((fp - vec2(0., -.4)) / vec2(.42, .62)));
   if (fp.y < -1.2) free *= smoothstep(.02, .42, fp.x);     // lines would run along the chin here and merge into a blot
   tone = mix(1.2, tone, vObj.z > -.1 ? free : 1.);
   float ax = sqrt(vObj.x * vObj.x + .0006);
@@ -97,7 +98,7 @@ const size = new THREE.Vector2();
 const outline = new THREE.ShaderMaterial({
   side: THREE.BackSide, uniforms: { uRes: { value: size }, uW: { value: 2.2 } },
   vertexShader: `uniform vec2 uRes; uniform float uW; void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.);
-    vec3 n = normalize(normalMatrix * normal); vec2 d = normalize((projectionMatrix * vec4(n,0.)).xy + 1e-5); p.xy += d * uW * 2. / uRes * p.w; gl_Position = p; }`,
+    vec3 n = normalize(normalMatrix * normal); vec2 d = normalize((projectionMatrix * vec4(n,0.)).xy + 1e-5); p.xy += d * uW * 2. / uRes * p.w; p.z += .0004 * p.w; gl_Position = p; }`,
   fragmentShader: 'void main(){ gl_FragColor = vec4(.03,.025,.027,1.); }',
 });
 const outlines = [], mats = new Set();
@@ -152,7 +153,7 @@ $('#c').addEventListener('keydown', e => {
 });
 
 // ---- load
-const BYTES = 4514716;
+const BYTES = 4514848;
 new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('character.glb', g => {
   const add = [];
   g.scene.traverse(o => {

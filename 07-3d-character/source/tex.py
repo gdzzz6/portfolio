@@ -95,9 +95,9 @@ for k in range(8):
 im.save('tex/hair.png')
 # ---- face: planar X -1.6..1.6, Z -2.9..1.5 (scale 640/unit)
 K=640; w,h=int(3.2*K),int(4.4*K); X,Z=np.meshgrid(np.linspace(-1.6,1.6,w),np.linspace(1.5,-2.9,h)); ix,iy=px(X,Z)
-f=np.full((h,w,3),250.); src=samp(ix,iy); L=src.mean(-1); L=((L-60)/(225-60)).clip(0,1)*250
+f=np.full((h,w,3),250.); nx=541+(ix-541)/(1+.12*ss(700,625,np.abs(ix-541)*0+iy)); src=samp(np.where(iy<626,541+(ix-541)/1.12,ix),np.where(iy<626,622+(iy-622)/1.08,iy)); L=src.mean(-1); L=((L-60)/(225-60)).clip(0,1)*250
 def ell(x0,x1,y0,y1): return ss(1,.86,np.maximum(np.abs((ix-(x0+x1)/2)/((x1-x0)/2)),np.abs((iy-(y0+y1)/2)/((y1-y0)/2))))
-m=np.maximum(ell(482,592,546,622),np.maximum(ell(470,616,618,665),ell(505,575,664,692))); f=f*(1-m[...,None])+L[...,None]*m[...,None]
+m=np.maximum(ell(474,600,568,626)*np.maximum(ss(576,584,iy),ss(30,38,np.abs(ix-537))),np.maximum(ell(470,616,637,665),ell(505,575,664,692))); f=f*(1-m[...,None])+L[...,None]*m[...,None]
 im=Image.fromarray(f.astype('uint8')).resize((w*2,h*2),3); q=ImageDraw.Draw(im)
 def P(X,Z): return ((X+1.6)*K*2,(1.5-Z)*K*2)
 def stroke(p0,c,p1,wd,col=(8,8,10),tap=.6,both=False):
@@ -106,17 +106,14 @@ def stroke(p0,c,p1,wd,col=(8,8,10),tap=.6,both=False):
         r=wd*((1-s)**tap if not both else math.sin(math.pi*min(max(s,.02),.98))**tap)*K*2; a,b=P(x,z); r=max(r,.8); q.ellipse([a-r,b-r,a+r,b+r],fill=col)
 for g in(-1,1):
     # brow
-    for i in range(260):
-        s=rng.random(); bx=.15+.72*s; bz=.185+.10*s-.17*max(0,s-.62)**1.4*2+rng.uniform(-.045,.045)*(.55+.45*min(1,s*4))*(1-.5*s); l=.17
+    for i in range(340):
+        s=rng.random(); bx=.15+.72*s; bz=.185+.10*s-.17*max(0,s-.62)**1.4*2+.035+rng.uniform(-.066,.066)*(.55+.45*min(1,s*4))*(1-.5*s); l=.17
         stroke((g*bx,bz),(g*(bx+l*.5),bz+.035),(g*min(bx+l,.98),bz+.03-.08*s),.0085)
     # cheek hatch, jaw hatch
     for i in range(46):
         s=i/45; z=-.42-.95*s; xo=1.0-.26*max(0,s-.45); L_=.36*math.sin(math.pi*min(1,.18+s*.8))
         stroke((g*xo,z+.17),(g*(xo-L_*.5),z+.04),(g*(xo-L_),z-.07+rng.uniform(-.02,.02)),.0042,tap=.8)
-    # inner socket hatch, lines below the eye
-    for i in range(6):
-        a,b_=.285-.017*i,.115-.03*i; stroke((g*a,b_),(g*(a-.03),b_-.03),(g*(a-.06),b_-.075),.0026)
-    for i in range(1): stroke((g*(.34+.05*i),-.17-.022*i),(g*(.52+.02*i),-.225-.022*i),(g*(.72-.03*i),-.175-.022*i),.0026,both=True)
+    for i in range(1): stroke((g*(.34+.05*i),-.235),(g*.52,-.285),(g*.70,-.24),.0026,both=True)
     # neck tendons
     for i in range(4): stroke((g*(.62-.03*i),-1.72-.04*i),(g*(.46-.028*i),-2.05),(g*(.30-.026*i),-2.36+.04*i),.0030,both=True)
 im.resize((w,h),3).save('tex/face.png')

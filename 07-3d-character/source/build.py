@@ -29,7 +29,13 @@ def apply(o):
 def sub(o,l=2): s=o.modifiers.new('s','SUBSURF'); s.levels=l; apply(o)
 # ================= HEAD
 P,Q,M,N=norm()
-zw=PC([-9,-4,-2.7,-2.02,-1.6,-1.25,-.78,-.3,0,3],[-9,-4,-2.6,-1.60,-1.25,-.955,-.71,-.29,0,3])
+import head_old
+_o=head_old.norm()[0]; _b=sorted({a for i in range(len(Q)) if N[M[i]]=='body' for a in Q[i]})
+_b=np.array([a for a in _b if abs(_o[a,0])<.004 and _o[a,1]<.1 and _o[a,2]>-2.1 and _o[a,2]<.2])
+def anchor(z):   # the same mesh points mark nose base, lips and chin after the morphs change
+    k=_b[np.argsort(abs(_o[_b,2]-z))[:2]]; return z+(P[k,2]-_o[k,2]).mean()
+AN=[-9,-4,-2.7]+[anchor(z) for z in(-2.02,-1.6,-1.25,-.78,-.3)]+[0,3]; print('anchors',np.round(AN,2))
+zw=PC(AN,[-9,-4,-2.6,-1.60,-1.25,-.955,-.71,-.29,0,3])
 isH=P[:,2]>-3.2; P[isH,2]=zw(P[isH,2]); k_=((-.75-P[:,2])/.8).clip(0,1)*((1.0-P[:,1])/.7).clip(0,1); P[:,0]*=1-.13*k_*k_*(3-2*k_)
 def part(sel,cond=None):
     q=[Q[i] for i in range(len(Q)) if N[M[i]] in sel and (cond is None or cond(P[Q[i]]))]
