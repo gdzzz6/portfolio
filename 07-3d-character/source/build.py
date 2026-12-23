@@ -35,8 +35,9 @@ _b=np.array([a for a in _b if abs(_o[a,0])<.004 and _o[a,1]<.1 and _o[a,2]>-2.1 
 def anchor(z):   # the same mesh points mark nose base, lips and chin after the morphs change
     k=_b[np.argsort(abs(_o[_b,2]-z))[:2]]; return z+(P[k,2]-_o[k,2]).mean()
 AN=[-9,-4,-2.7]+[anchor(z) for z in(-2.02,-1.6,-1.25,-.78,-.3)]+[0,3]; print('anchors',np.round(AN,2))
-zw=PC(AN,[-9,-4,-2.6,-1.60,-1.25,-.955,-.71,-.29,0,3])
-isH=P[:,2]>-3.2; P[isH,2]=zw(P[isH,2]); k_=((-.75-P[:,2])/.8).clip(0,1)*((1.0-P[:,1])/.7).clip(0,1); P[:,0]*=1-.13*k_*k_*(3-2*k_)
+zw=PC(AN,[-9,-4,-2.6,-1.66,-1.34,-1.035,-.755,-.29,0,3])
+isH=P[:,2]>-3.2; P[isH,2]=zw(P[isH,2]); k_=((-.62-P[:,2])/.8).clip(0,1)*((1.0-P[:,1])/.7).clip(0,1); P[:,0]*=1-(.165+.05*((-1.05-P[:,2])/.5).clip(0,1))*k_*k_*(3-2*k_)
+nk=((-1.25-P[:,2])/.45).clip(0,1)*((P[:,1]-.0)/.5).clip(0,1)*((P[:,2]+3.0)/.5).clip(0,1); P[:,0]*=1-.15*nk
 def part(sel,cond=None):
     q=[Q[i] for i in range(len(Q)) if N[M[i]] in sel and (cond is None or cond(P[Q[i]]))]
     u=sorted({a for f in q for a in f}); m={a:i for i,a in enumerate(u)}; return P[u].copy(),[[m[a] for a in f] for f in q]
@@ -54,16 +55,30 @@ for p in me.polygons:
     if bk[k].any(): 
         for i in p.loop_indices:L[i]=[.5,.985]
 me.uv_layers[0].data.foreach_set('uv',L.astype('f').ravel())
+# Adam's apple: moderate bump, softer above, firmer edge below
+fm=(hv[:,1]<1.25)&(hv[:,2]<-1.6)&(nn[:,1]<.1); dz_=hv[:,2]+2.03
+hv[:,1]-=.125*fm*np.exp(-(hv[:,0]/.135)**2)*np.exp(-(dz_/np.where(dz_>0,.19,.10))**2)
+me.vertices.foreach_set('co',hv.astype('f').ravel()); me.update()
 hb=BVHTree.FromPolygons([Vector(v) for v in hv],[list(p.vertices) for p in me.polygons])
+# front depth map: gives the jaw line to tex.py so ink sits exactly on the jaw edge
+gx_=np.linspace(-.84,.84,85); jz=[]
+for x_ in gx_:
+    zs_=np.arange(-1.08 if abs(x_)>.5 else -1.32,-1.9,-.008); d_=np.array([(lambda h_: h_[0].y if h_[0] else np.nan)(hb.ray_cast(Vector((x_,-3,z_)),Vector((0,1,0)))) for z_ in zs_])
+    st_=np.nan_to_num(np.diff(d_)); jz.append(zs_[int(np.argmax(st_))] if st_.max()>.03 else np.nan)
+jz=np.array(jz); jz=np.nanmean([jz,jz[::-1]],0); ok_=~np.isnan(jz)
+for _ in range(4):   # smooth even curve, outliers dropped
+    c_=np.polyfit(gx_[ok_]**2,jz[ok_],3); r_=abs(np.polyval(c_,gx_**2)-jz); ok_=np.nan_to_num(r_,nan=9)<.06
+print('jaw raw',np.round(jz[::7],2)); jz=np.polyval(c_,gx_**2); print('jaw',np.round(jz[::7],2),ok_.sum())
+np.save(T+'../jaw.npy',np.c_[gx_,jz])
 eye=mat('eye','eye',rough=.15)
 for s in('l','r'):
     e,f=part([f'helper-{s}-eye']); c=(e.min(0)+e.max(0))/2; h=(e.max(0)-e.min(0)).max()/2
     e=c+(e-c)*.985
-    sub(obj('eye_'+s,e,f,eye,uv=np.c_[(e[:,0]-c[0])/h*.54+.5,(e[:,2]-c[2]-.0)/h*.54+.5]),1)
+    sub(obj('eye_'+s,e,f,eye,uv=np.c_[(e[:,0]-c[0])/h*.66+.5,(e[:,2]-c[2]-.0)/h*.66+.5]),1)
 ink=mat('ink',col=(.004,.004,.005),rough=.7)
 for s in('l','r'):
     for k in('2',):
-        e,f=part([f'helper-{s}-eyelashes-{k}']); o=obj(f'lash_{s}{k}',e,f,ink); so=o.modifiers.new('t','SOLIDIFY'); so.thickness=.012; apply(o)
+        e,f=part([f'helper-{s}-eyelashes-{k}']); ax_=abs(e[:,0]); e[:,0]=np.sign(e[:,0])*np.where(ax_>.74,.74+(ax_-.74)*.75,ax_); o=obj(f'lash_{s}{k}',e,f,ink); so=o.modifiers.new('t','SOLIDIFY'); so.thickness=.012; apply(o)
 # ================= COAT SDF
 def cap(p,a,b,ra,rb):
     a=np.array(a);b=np.array(b); d=b-a; h=(((p-a)@d)/(d@d)).clip(0,1); return np.linalg.norm(p-a-h[...,None]*d,axis=-1)-(ra+(rb-ra)*h)
@@ -131,8 +146,8 @@ def UC(s_,t):   # 3 repeats of mirrored tile, last piece = framed end
     else: u=(abs(((q/e)*1.0)))*wa*.5+wa*.5
     return (u,1-(1-t)*.985-.0)
 def UCf(s_,t): u,v_=UC(s_,t); return (u,t*.98+.01)
-collar('collar',mat('collar','collar','collar_n',rough=.85),.30,.44,PC([0,.5,.8,1],[-1.95,-2.2,-2.62,-2.84]),PC([0,.5,.8,1],[-1.22,-1.55,-2.0,-2.30]),1.13,.10,1,.05,UCf)
-collar('shirt_collar',mat('shirt','shirt',rough=.9),.012,.085,PC([0,.5,.8,1],[-1.95,-2.2,-2.55,-2.85]),PC([0,.5,.8,.93,1],[-1.10,-1.47,-1.90,-2.14,-2.34]),.98,.035,1,.03,lambda s_,t:(abs(s_)*2,t),sink=.07)
+collar('collar',mat('collar','collar','collar_n',rough=.85),.30,.44,PC([0,.5,.8,1],[-1.95,-2.2,-2.62,-2.84]),PC([0,.5,.8,1],[-1.22,-1.55,-2.0,-2.30]),1.06,.10,1,.05,UCf)
+collar('shirt_collar',mat('shirt','shirt',rough=.9),.012,.085,PC([0,.5,.8,1],[-1.95,-2.2,-2.55,-2.85]),PC([0,.5,.8,.93,1],[-1.10,-1.47,-1.90,-2.14,-2.34]),.88,.035,1,.03,lambda s_,t:(abs(s_)*2,t),sink=.07)
 # ================= CAP
 cc=np.array([0,1.22]); rx,ry=1.47,1.80; zb,zm=1.10,1.88; n=160
 def ring(r,z,uvf):

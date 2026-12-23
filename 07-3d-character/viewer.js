@@ -45,7 +45,7 @@ float tone = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, 
 vec3 inkc;
 #if KIND == 0
   vec2 fp = vec2(abs(vObj.x), vObj.y) / .115;            // face features are drawn already: keep hatching off lips and lids
-  float free = smoothstep(.8, 1.2, length((fp - vec2(0., -.97)) / vec2(.5, .15))) * smoothstep(.8, 1.2, length((fp - vec2(.45, .0)) / vec2(.5, .42)));
+  float free = smoothstep(.8, 1.2, length((fp - vec2(0., -1.05)) / vec2(.5, .17))) * smoothstep(.8, 1.2, length((fp - vec2(.45, .0)) / vec2(.5, .42)));
   free *= smoothstep(.8, 1.2, length((fp - vec2(0., -.4)) / vec2(.42, .62)));
   if (fp.y < -1.2) free *= smoothstep(.02, .42, fp.x);     // lines would run along the chin here and merge into a blot
   tone = mix(1.2, tone, vObj.z > -.1 ? free : 1.);
@@ -54,7 +54,7 @@ vec3 inkc;
   float q2 = ax * .8 - vObj.y - vObj.z * .3;
   float f = 235.0, w = fwidth(q * f), w2 = fwidth(q2 * f);
   float l1 = abs(fract(q * f) - .5) * 2.0, l2 = abs(fract(q2 * f) - .5) * 2.0;
-  float d1 = smoothstep(1.02, .55, tone) * .60, d2 = smoothstep(.66, .38, tone) * .55;
+  float d1 = smoothstep(.90, .45, tone) * .50, d2 = smoothstep(.66, .38, tone) * .55;
   float h = 1.0 - smoothstep(d1 - w, d1 + w, l1) * step(.02, d1) - step(d1, .02);
   h = max(h, 1.0 - smoothstep(d2 - w2, d2 + w2, l2) * step(.02, d2) - step(d2, .02));
   h = mix(h, max(d1, d2) , smoothstep(.55, 1.3, w));
@@ -124,7 +124,7 @@ function go(name, now) {
 let view = 'front', touched = false;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-  dirty = 3; renderer.getDrawingBufferSize(size); outline.uniforms.uW.value = 1.5 * renderer.getPixelRatio();
+  dirty = 3; renderer.getDrawingBufferSize(size); outline.uniforms.uW.value = 1.9 * renderer.getPixelRatio();
   if (!touched) go(view, true);
 }
 addEventListener('resize', resize);
@@ -153,7 +153,7 @@ $('#c').addEventListener('keydown', e => {
 });
 
 // ---- load
-const BYTES = 4514848;
+const BYTES = 4481376;
 new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('character.glb', g => {
   const add = [];
   g.scene.traverse(o => {

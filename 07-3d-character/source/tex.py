@@ -97,31 +97,69 @@ im.save('tex/hair.png')
 K=640; w,h=int(3.2*K),int(4.4*K); X,Z=np.meshgrid(np.linspace(-1.6,1.6,w),np.linspace(1.5,-2.9,h)); ix,iy=px(X,Z)
 f=np.full((h,w,3),250.); nx=541+(ix-541)/(1+.12*ss(700,625,np.abs(ix-541)*0+iy)); src=samp(np.where(iy<626,541+(ix-541)/1.12,ix),np.where(iy<626,622+(iy-622)/1.08,iy)); L=src.mean(-1); L=((L-60)/(225-60)).clip(0,1)*250
 def ell(x0,x1,y0,y1): return ss(1,.86,np.maximum(np.abs((ix-(x0+x1)/2)/((x1-x0)/2)),np.abs((iy-(y0+y1)/2)/((y1-y0)/2))))
-m=np.maximum(ell(474,600,568,626)*np.maximum(ss(576,584,iy),ss(30,38,np.abs(ix-537))),np.maximum(ell(470,616,637,665),ell(505,575,664,692))); f=f*(1-m[...,None])+L[...,None]*m[...,None]
+m=ell(474,600,568,626)*np.maximum(ss(576,584,iy),ss(30,38,np.abs(ix-537))); 
 im=Image.fromarray(f.astype('uint8')).resize((w*2,h*2),3); q=ImageDraw.Draw(im)
 def P(X,Z): return ((X+1.6)*K*2,(1.5-Z)*K*2)
 def stroke(p0,c,p1,wd,col=(8,8,10),tap=.6,both=False):
     for s in np.linspace(0,1,90):
         x=(1-s)**2*p0[0]+2*s*(1-s)*c[0]+s*s*p1[0]; z=(1-s)**2*p0[1]+2*s*(1-s)*c[1]+s*s*p1[1]
         r=wd*((1-s)**tap if not both else math.sin(math.pi*min(max(s,.02),.98))**tap)*K*2; a,b=P(x,z); r=max(r,.8); q.ellipse([a-r,b-r,a+r,b+r],fill=col)
+def line(pts,wd,col=(8,8,10),tap=.6):
+    from scipy.interpolate import PchipInterpolator as PC_
+    p=np.array(pts,float); s=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; s/=s[-1]; fx,fz=PC_(s,p[:,0]),PC_(s,p[:,1])
+    for u_ in np.linspace(0,1,400):
+        r=wd*math.sin(math.pi*min(max(u_,.02),.98))**tap*K*2; a,b=P(float(fx(u_)),float(fz(u_))); q.ellipse([a-r,b-r,a+r,b+r],fill=col)
+# lips: fuller, with a clear cupid's bow
+# nose from the photo: round tip, dark nostrils, soft wings
+for g in(-1,1):
+    line([(g*.085,-.772),(g*.125,-.748),(g*.170,-.752),(g*.198,-.778)],.0135,tap=.7)
+    line([(g*.225,-.640),(g*.262,-.690),(g*.262,-.745),(g*.225,-.785)],.0058)
+line([(-.085,-.795),(-.04,-.822),(0,-.830),(.04,-.822),(.085,-.795)],.0062)
+lip=lambda x: -.958-.080+.016*min(1,(abs(x)/.10)**2)+.004*(abs(x)/.38)**2
+top=lambda x: float(np.interp(abs(x),[0,.045,.09,.2,.3,.38],[-.893,-.880,-.870,-.892,-.922,-.940]))-.080
+low=lambda x: float(np.interp(abs(x),[0,.1,.2,.3,.38],[-1.092,-1.086,-1.058,-1.005,-.948]))-.080
+for i in range(47):
+    x=-.345+.69*i/46; a,b=lip(x),top(x); stroke((x,a),(x*.99,(a+b)/2),(x*.975,a+(b-a)*rng.uniform(.62,.95)),.0030,tap=.5)
+line([(x,top(x)) for x in np.linspace(-.37,.37,25)],.0036)
+line([(x,lip(x)) for x in np.linspace(-.40,.40,41)],.0095,tap=.4)
+line([(x,low(x)) for x in np.linspace(-.27,.27,21)],.0042)
+for i in range(3): line([(x*(1-.12*i),-1.115-.080-.017*i-.05*abs(x)) for x in(-.17,0,.17)],.0036)
+# jaw: heavy line and shadow on the neck below it
+import os
+if os.path.exists('jaw.npy'):
+    J=np.load('jaw.npy'); J=J[~np.isnan(J[:,1])]; J=J[(np.abs(J[:,0])<.98)]
+    jx=J[:,0]; js=nd.gaussian_filter1d(nd.median_filter(J[:,1],7),2.5); js=(js+js[::-1])/2 if len(js)%2 and abs(jx[0]+jx[-1])<.02 else js
+    jf=lambda x: float(np.interp(x,jx,js))
+    for x in np.linspace(jx[0],jx[-1],1600):
+        z=jf(x); w_=.007+.010*math.exp(-(x/.33)**2); a,b=P(x,z-w_*.6); r=w_*K*2; q.ellipse([a-r,b-r,a+r,b+r],fill=(8,8,10))
+    for i in range(84):
+        x=-.62+1.24*i/83; z=jf(x)-.02; L_=.13*math.exp(-(x/.5)**2)+.05+rng.uniform(-.02,.02); stroke((x,z),(x*.97+.01,z-L_*.5),(x*.92+.03,z-L_),.0036,tap=.8)
+    for i in range(4):
+        xs_=np.linspace(-.42+.02*i,.42-.02*i,9); line([(x,jf(x)-.045-.017*i) for x in xs_],.0045)
 for g in(-1,1):
     # brow
     for i in range(340):
         s=rng.random(); bx=.15+.72*s; bz=.185+.10*s-.17*max(0,s-.62)**1.4*2+.035+rng.uniform(-.066,.066)*(.55+.45*min(1,s*4))*(1-.5*s); l=.17
         stroke((g*bx,bz),(g*(bx+l*.5),bz+.035),(g*min(bx+l,.98),bz+.03-.08*s),.0085)
-    # cheek hatch, jaw hatch
-    for i in range(46):
-        s=i/45; z=-.42-.95*s; xo=1.0-.26*max(0,s-.45); L_=.36*math.sin(math.pi*min(1,.18+s*.8))
-        stroke((g*xo,z+.17),(g*(xo-L_*.5),z+.04),(g*(xo-L_),z-.07+rng.uniform(-.02,.02)),.0042,tap=.8)
-    for i in range(1): stroke((g*(.34+.05*i),-.235),(g*.52,-.285),(g*.70,-.24),.0026,both=True)
+    # cheek hollow: slanted hatch from the cheekbone down to the jaw
+    for i in range(16):
+        s=i/15; z=-.62-.52*s; xo=1.03-.20*s; L_=.15*math.sin(math.pi*min(1,.22+s*.72))**.8
+        stroke((g*xo,z+.20),(g*(xo-L_*.5),z+.05),(g*(xo-L_),z-.09+rng.uniform(-.02,.02)),.0024,tap=.7)
+    # upper lid crease, soft lower lid
+    pts=[(.33,.075),(.38,.115),(.45,.138),(.54,.143),(.63,.122),(.72,.07)]
+    line([(g*a,b) for a,b in pts],.0048)
+    line([(g*a,b) for a,b in((.40,-.115),(.50,-.128),(.60,-.105))],.0028)
+    # Adam's apple: the V from the drawing
+    stroke((g*.150,-1.90),(g*.115,-2.04),(g*.0,-2.135),.0070,tap=.25,both=True)
+    for i in range(5): stroke((g*(.10-.018*i),-2.07-.013*i),(g*(.05-.01*i),-2.13-.010*i),(0,-2.155-.013*i),.0040,both=True)
     # neck tendons
     for i in range(4): stroke((g*(.62-.03*i),-1.72-.04*i),(g*(.46-.028*i),-2.05),(g*(.30-.026*i),-2.36+.04*i),.0030,both=True)
 im.resize((w,h),3).save('tex/face.png')
 # ---- eye: planar 0..1 over eyeball
 n=512; im=Image.new('RGB',(n*2,n*2),(246,245,242)); q=ImageDraw.Draw(im); c=n
 def ci(r,col): q.ellipse([c-r,c-r,c+r,c+r],fill=col)
-ri=238; ci(ri,(12,12,14)); ci(ri-22,(66,64,66))
-for i in range(120):
-    a=i/120*2*math.pi+rng.uniform(-.02,.02); r0,r1=100,ri-24-rng.uniform(0,40); q.line([(c+r0*math.cos(a),c+r0*math.sin(a)),(c+r1*math.cos(a),c+r1*math.sin(a))],fill=(14,14,16) if i%2 else (150,148,146),width=4)
-q.pieslice([c-ri+10,c-ri+10,c+ri-10,c+ri-10],190,350,fill=(16,16,18)); ci(104,(4,4,5)); q.ellipse([c+30,c-90,c+92,c-34],fill=(255,)*3)
+ri=238; ci(ri,(8,8,9)); ci(ri-26,(34,31,31))
+for i in range(90):
+    a=i/90*2*math.pi+rng.uniform(-.02,.02); r0,r1=112,ri-34-rng.uniform(0,50); q.line([(c+r0*math.cos(a),c+r0*math.sin(a)),(c+r1*math.cos(a),c+r1*math.sin(a))],fill=(10,10,11) if i%2 else (92,86,84),width=4)
+q.pieslice([c-ri+10,c-ri+10,c+ri-10,c+ri-10],180,360,fill=(9,9,10)); ci(112,(3,3,4)); q.ellipse([c+22,c-104,c+100,c-30],fill=(255,)*3); q.ellipse([c-70,c+84,c-26,c+118],fill=(215,)*3)
 im.resize((n,n),3).save('tex/eye.png')
