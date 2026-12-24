@@ -48,9 +48,18 @@ def part(sel,cond=None):"""),
 cav=np.zeros(len(hv),bool)
 for i_ in np.where((abs(hv[:,0])<.85)&(hv[:,2]>-1.7)&(hv[:,2]<-.45)&(hv[:,1]<1.9))[0]:
     h_=hb.ray_cast(Vector((hv[i_,0],-3,hv[i_,2])),Vector((0,1,0)))
-    if h_[0] is None or hv[i_,1]-h_[0].y<.03: continue
+    if h_[0] is None or hv[i_,1]-h_[0].y<(.010 if abs(hv[i_,0])>.18 and -1.2<hv[i_,2]<-.9 else .03): continue
     n_=Vector(nn[i_]); r_=hb.ray_cast(Vector(hv[i_])+n_*.004,n_,2.4 if nn[i_,1]<-.4 and hv[i_,1]>.5 else 1.1)   # cavity walls face another wall
     if r_[0] is not None: cav[i_]=True
+dep=np.full(len(hv),0.0)
+for i_ in np.where((abs(hv[:,0])<1.1)&(hv[:,2]>-2.0)&(hv[:,2]<-.3)&(hv[:,1]<2.2))[0]:
+    h_=hb.ray_cast(Vector((hv[i_,0],-3,hv[i_,2])),Vector((0,1,0))); dep[i_]=hv[i_,1]-h_[0].y if h_[0] is not None else 0
+ed_=np.array([e_.vertices[:] for e_ in me.edges]); n0=cav.sum()
+for _ in range(60):   # flood the cavity along the surface, the lips themselves (depth 0) stop it
+    g_=np.zeros(len(hv),bool); g_[ed_[cav[ed_[:,0]],1]]=True; g_[ed_[cav[ed_[:,1]],0]]=True; g_&=(dep>.022)&~cav
+    if not g_.any(): break
+    cav|=g_
+print('flood',n0,'->',cav.sum())
 for p in me.polygons:
     if sum(cav[vi[i]] for i in p.loop_indices)>=2:
         for i in p.loop_indices: L[i]=[(-1.51+1.6)/3.2,(1.41+2.9)/4.4]
