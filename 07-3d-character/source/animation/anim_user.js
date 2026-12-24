@@ -79,8 +79,9 @@ const K = [[0, 'rest', 'rest', .1], [.85, 'rest', 'low', .4], [2.3, 'tell', 'tel
   [13.5, 'low', 'point', .65], [14.6, 'low', 'point', .4], [15.6, 'low', 'heart', .65], [16.6, 'fist2', 'heart', .5], [17.7, 'rest', 'heart', .6]];
 const lerp = THREE.MathUtils.lerp, sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * t * (t * (6 * t - 15) + 10); };
 const mix = (A, B, t) => ({ w: A.w.map((v, i) => lerp(v, B.w[i], t) + (i === 2 ? .5 * Math.sin(Math.PI * t) * Math.min(1, Math.hypot(A.w[0] - B.w[0], A.w[1] - B.w[1]) / 3) : 0)), f: A.f.map((v, i) => lerp(v, B.f[i], t)), n: A.n.map((v, i) => lerp(v, B.n[i], t)), c: A.c.map((v, i) => lerp(v, B.c[i], t)), s: lerp(A.s || 0, B.s || 0, t), pole: (A.pole || [.9, -1, -.55]).map((v, i) => lerp(v, (B.pole || [.9, -1, -.55])[i], t)) });
+const warpT = t => { const w = sp.warp; if (!w) return t; const [A, B] = w; let i = 1; while (i < A.length - 1 && t > A[i]) i++; return lerp(B[i - 1], B[i], Math.min(1, Math.max(0, (t - A[i - 1]) / (A[i] - A[i - 1])))); };
 function gesture(t, side, delay) {
-  t -= delay; let p = G[K[0][side]];
+  t = warpT(t - delay); let p = G[K[0][side]];
   for (let i = 1; i < K.length; i++) { const k = K[i]; if (t <= k[0] - k[3]) break; p = mix(p, G[k[side]], sm(k[0] - k[3], k[0] + .12, t)); }
   return p;
 }
@@ -97,7 +98,7 @@ function mouth(t) {   // each sound is a soft bump, neighbours blend
   for (const [a, b, v] of all) { if (b < t - .16 || a > t + .16) continue; const c = (a + b) / 2, h = (b - a) / 2 + .045, w = Math.exp(-(((t + .02 - c) / h) ** 2)) * (v === 'M' ? 1.8 : 1); tot += w; for (const k in VIS[v]) o[k] = (o[k] || 0) + VIS[v][k] * w; }
   const e = .55 + .55 * Math.min(1, envAt(t)); for (const k in o) o[k] = o[k] / Math.max(tot, .25) * e; return o;
 }
-const blinks = [.42, 1.6, 3.45, 5.1, 7.75, 9.3, 11.15, 12.8, 14.95, 16.1, 17.35];
+const blinks = [.42, 1.9, 3.7, 5.5, 8.4, 9.2, 11.6, 14.3, 15.8, 17.0, 18.7, 20.5];
 const blink = t => blinks.reduce((m, b) => { const x = t - b; return Math.max(m, x < 0 ? 1 - Math.min(1, -x / .07) : 1 - Math.min(1, Math.max(0, x - .035) / .12)); }, 0);
 const setM = o => { for (const m of morphs) for (const [k, i] of Object.entries(m.morphTargetDictionary)) m.morphTargetInfluences[i] = o[k] || 0; };
 
@@ -123,7 +124,7 @@ function frame(t, over, cust) {
   setD('root', Q());
   const ch = Q().setFromEuler(new THREE.Euler(.012 * br + .05 * e.anger + .02 * v * e.anger - .02 * e.joy, .035 * n1(t * .6, 1) + .04 * e.serious, .018 * n1(t * .55, 3)));
   setD('chest', ch);
-  const nod = .05 * v * (1 + .8 * e.anger), hx = .02 + .055 * n1(t, 5) * .7 + nod - .07 * e.joy + .06 * e.anger + .05 * e.serious, hy = .11 * n1(t * .8, 9) + (t > 11.2 && t < 11.95 ? .17 * Math.sin((t - 11.2) * 12.5) * win(11.32, 11.75, t, .12) : 0), hz = .035 * n1(t * .7, 2) + .05 * e.joy * Math.sin(t * 2.4);
+  const nod = .05 * v * (1 + .8 * e.anger), hx = .02 + .055 * n1(t, 5) * .7 + nod - .07 * e.joy + .06 * e.anger + .05 * e.serious, hy = .11 * n1(t * .8, 9) + (tw => tw > 11.2 && tw < 11.95 ? .17 * Math.sin((tw - 11.2) * 12.5) * win(11.32, 11.75, tw, .12) : 0)(warpT(t)), hz = .035 * n1(t * .7, 2) + .05 * e.joy * Math.sin(t * 2.4);
   const hd = Q().setFromEuler(new THREE.Euler(hx, hy, hz)); setD('neck', ch.clone().multiply(Q().slerp(hd, .45))); setD('head', ch.clone().multiply(hd));
   // eyes keep looking at the viewer
   const gz = Q().setFromEuler(new THREE.Euler(-hx * .75 + .02 * n1(t * .5, 7), -hy * .85 + .05 * Math.sign(Math.sin(t * .9)) * (1 - e.anger) * .6, 0)); for (const s of 'lr') setD('eye_' + s, D.head.clone().multiply(gz));
