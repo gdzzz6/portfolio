@@ -46,12 +46,12 @@ function arm(s, p, chestD) {
   const H = (f, a, n) => F.clone().multiplyScalar(f).addScaledVector(A, a).addScaledVector(N, n).normalize();
   for (let k = 2; k <= 5; k++) {
     const js = r.fingers[k].map(arr), c = p.c[k - 1], q = k - 2, dir = js[2].clone().sub(js[0]); dir.addScaledVector(N, -dir.dot(N)).normalize();
-    const now = Math.atan2(dir.dot(A), dir.dot(F)), want = ([.045, 0, -.045, -.10][q] + sp * [.13, .01, -.11, -.24][q]) * (1 - c) + [-.03, 0, .05, .10][q] * c;
+    const now = Math.atan2(dir.dot(A), dir.dot(F)), want = ([.045, 0, -.045, -.10][q] + sp * [.13, .01, -.11, -.24][q]) * (1 - c) + [-.03, 0, .05, .10][q] * c - (q === 0 ? .13 * p.c[2] * (1 - c) : 0);
     const sgn = Math.sign(A.dot(N.clone().cross(F))) || 1, base = dh.clone().multiply(ax(N, (want - now) * sgn)), axis = dir.clone().cross(N).normalize();
-    let sum = 0; for (let jn = 1; jn <= 3; jn++) { sum += c * [1.42, 1.72, 1.05][jn - 1]; setD(`f${k}${jn}_${s}`, base.clone().multiply(ax(axis, sum))); }
+    let sum = 0; for (let jn = 1; jn <= 3; jn++) { sum += c * [1.38, 1.62, .62][jn - 1]; setD(`f${k}${jn}_${s}`, base.clone().multiply(ax(axis, sum))); }
   }
   // thumb: each segment is aimed directly, from open through relaxed to closed over the fingers
-  const js = r.fingers[1].map(arr), c = p.c[0], open = [H(.62, .72, .22), H(.80, .56, .18), H(.86, .48, .14)], relx = [H(.72, .50, .46), H(.90, .22, .36), H(.96, .06, .26)], fist = [H(.66, .20, .72), H(.62, -.42, .66), H(.22, -.95, .18)];
+  const js = r.fingers[1].map(arr), c = p.c[0], open = [H(.62, .72, .22), H(.80, .56, .18), H(.86, .48, .14)], relx = [H(.72, .50, .46), H(.90, .22, .36), H(.96, .06, .26)], fist = [H(.66, .12, .74), H(.42, -.72, .55), H(.12, -.98, .02)];
   for (let jn = 1; jn <= 3; jn++) {
     const d0 = js[jn].clone().sub(js[jn - 1]).normalize(), o = open[jn - 1].clone().lerp(relx[jn - 1], Math.max(0, 1 - sp)).normalize(), t = o.lerp(fist[jn - 1], Math.max(0, (c - .25) / .75)).normalize();
     setD(`f1${jn}_${s}`, dh.clone().multiply(Q().setFromUnitVectors(d0, t)));
@@ -65,10 +65,10 @@ const G = {
   tell2: { w: [2.0, -6.2, 2.0], f: [-.30, .72, .55], n: [-.62, .15, .62], c: [.12, .06, .13, .20, .27], s: .35 },
   open:  { w: [3.05, -5.7, 1.8], f: [.35, .80, .42], n: [-.30, .25, .90], c: [.06, .05, .09, .13, .18], s: .65 },
   up:    { w: [3.05, -4.2, 1.5], f: [.18, .98, .15], n: [-.22, -.05, 1], c: [.05, .03, .06, .09, .13], s: .75 },
-  fist:  { w: [1.95, -5.3, 2.0], f: [-.12, .96, .22], n: [-.80, .02, -.55], c: [1, 1, 1, 1, 1] },
-  fist2: { w: [2.1, -6.5, 2.3], f: [-.25, .75, .60], n: [-.85, .1, -.40], c: [1, 1, 1, 1, 1] },
+  fist:  { w: [2.15, -5.3, 2.0], f: [-.05, .98, .15], n: [-.50, -.02, .86], c: [1, 1, 1, 1, 1] },
+  fist2: { w: [2.3, -6.3, 2.2], f: [-.10, .92, .30], n: [-.58, -.10, .80], c: [1, 1, 1, 1, 1] },
   chop:  { w: [1.75, -5.9, 2.1], f: [-.10, .72, .68], n: [-.98, .0, .15], c: [.10, .04, .05, .07, .10] },
-  point: { w: [2.35, -5.0, 1.8], f: [-.02, .99, .12], n: [-.45, -.05, .88], c: [.92, .02, .97, 1, 1] },
+  point: { w: [2.75, -5.1, 1.9], f: [.16, .98, .10], n: [-.30, -.05, .95], c: [.92, .02, .97, 1, 1] },
   heart: { w: [2.15, -5.75, .70], f: [-.95, .30, -.05], n: [-.05, -.10, -1], c: [.12, .08, .10, .12, .16], pole: [1, -.9, .1], s: .1 },
   stop:  { w: [2.4, -5.1, 2.0], f: [.04, .99, .12], n: [-.10, -.1, 1], c: [.05, .02, .02, .03, .05], s: .35 },
 };

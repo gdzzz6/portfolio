@@ -1,6 +1,6 @@
 # ================= cuffs, hands, skeleton
 def ringtube(name,c,ax,r0,r1,L,m,rep=2.5,n=48):
-    ax=np.array(ax)/np.linalg.norm(ax); a=np.cross(ax,[0,1,0]); a/=np.linalg.norm(a); b=np.cross(ax,a); Pp=[];uv=[];rows_=[(0,r0*.9),(0,r0),(.5,(r0+r1)/2+.015),(1,r1),(1,r1*.86),(.75,r1*.8)]
+    ax=np.array(ax)/np.linalg.norm(ax); a=np.cross(ax,[0,1,0]); a/=np.linalg.norm(a); b=np.cross(ax,a); Pp=[];uv=[];rows_=[(0,r0*.9),(0,r0),(.5,(r0+r1)/2+.015),(1,r1),(1,r1*.74),(.75,r1*.70)]
     vv=[0,.02,.5,.98,1,1]
     for (t,r),w in zip(rows_,vv):
         for i in range(n+1): h=2*math.pi*i/n; Pp.append(c+ax*L*t+r*(a*math.cos(h)+b*math.sin(h))); uv.append((i/n*rep,1-w))
@@ -84,7 +84,7 @@ for s_,sg in(('l',1),('r',-1)):
         for li in p_.loop_indices:
             i_=ho.data.loops[li].vertex_index; u0=min(max((ca[i_]+2)/4,.002),.998); lu.data[li].uv=((u0+(0 if pal else 1))/2,min(max((cf[i_]+1.6)/5.2,.002),.998))
     INFO[s_]['A']=gl(A_)
-    ringtube('cuff_'+s_,Wx-fd*.62,fd,.60,.585,.72,capm); ringtube('shirtcuff_'+s_,Wx+fd*.06,fd,.475,.455,.20,shm)
+    ringtube('cuff_'+s_,Wx-fd*.62,fd,.60,.585,.72,capm); ringtube('shirtcuff_'+s_,Wx+fd*.06,fd,.43,.41,.22,shm)
 _j.dump(INFO,open(T+'../an/rig.json','w'))
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(((x-a)/(b-a)).clip(0,1))
 def groups(o,W_):
