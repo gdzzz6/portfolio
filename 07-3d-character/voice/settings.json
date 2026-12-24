@@ -1,0 +1,15 @@
+{
+  "name": "Голос персонажа 3B",
+  "engine": "chatterbox-tts, ChatterboxMultilingualTTS (модель t3_mtl23ls_v2)",
+  "timbre_reference": "tembr_golosa.wav",
+  "accent_reference": {"ru": "obrazec_ru.wav", "default": "tembr_golosa.wav"},
+  "cfg_weight": {"ru": 0.35, "en": 0.35, "default": 0.0},
+  "temperature": 0.7,
+  "repetition_penalty": 2.0,
+  "min_p": 0.05,
+  "seed": 11,
+  "emotions_exaggeration": {"neutral": 0.45, "joy": 0.7, "anger": 0.85, "serious": 0.4},
+  "pauses_after_seconds": {"neutral": 0.55, "joy": 0.6, "anger": 0.75, "serious": 1.1},
+  "mastering": {"highpass_hz": 60, "eq": [[140, 1.2], [3500, 1.0]], "loudness_lufs": -18},
+  "languages": ["ar","da","de","el","en","es","fi","fr","he","hi","it","ja","ko","ms","nl","no","pl","pt","ru","sv","sw","tr","zh"]
+}
